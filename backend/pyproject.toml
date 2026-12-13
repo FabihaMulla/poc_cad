@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dental-cad-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+api = ["fastapi>=0.115", "uvicorn[standard]", "pydantic-settings", "sqlalchemy>=2.0", "alembic",
+       "psycopg[binary]", "celery[redis]", "redis", "boto3", "python-multipart", "bcrypt", "pyjwt",
+       # margin refits run in the API (dental_ai.analysis, no torch); versions as in ai_engine/pyproject.toml
+       "numpy==2.5.5", "scipy==1.18.1", "trimesh==5.2.3", "embreex", "rtree", "matplotlib"]
+worker = ["torch==2.15.0", "pyfqmr==0.5.0", "tqdm", "lightning==2.6.6", "torchmetrics"]
+test = ["pytest", "httpx", "moto[server]"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]

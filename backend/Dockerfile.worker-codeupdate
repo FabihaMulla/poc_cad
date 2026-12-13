@@ -1,0 +1,6 @@
+# Quick code-only update (2026-12-10): reuses the existing worker image, no PyTorch download.
+# Build: docker build -f backend/Dockerfile.worker-codeupdate -t dental-cad-poc-worker .
+FROM dental-cad-poc-worker
+COPY ai_engine /srv/ai_engine
+COPY backend /srv/backend
+RUN pip install --no-deps --no-cache-dir --force-reinstall "/srv/backend" "/srv/ai_engine"

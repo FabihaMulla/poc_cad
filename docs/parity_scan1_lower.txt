@@ -1,0 +1,6 @@
+PASS orientation matrix identical
+PASS raw 16k labels identical
+PASS cleaned 16k labels identical
+PASS 16k confidence identical
+PASS original-mesh labels identical
+PASS original-mesh confidence identical

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dental-ai"
+version = "0.1.0"
+requires-python = ">=3.12"
+# Versions recorded in docs/DECISIONS.md. Re-run scripts/parity_check.py before changing torch, trimesh or pyfqmr.
+dependencies = ["torch==2.15.0", "numpy==2.5.5", "scipy==1.18.1", "trimesh==5.2.3", "pyfqmr==0.5.0",
+                "matplotlib", "tqdm",
+                # imported at module level by the vendored model code (models/dilated_tooth_seg_network.py)
+                "lightning==2.6.6", "torchmetrics"]
+
+[project.optional-dependencies]
+# Ray casting uses Embree through trimesh (embreex); Open3D is the fallback when Embree is missing.
+analysis = ["embreex", "rtree", "open3d==0.20.0"]
+reference = ["pandas", "scikit-learn"]
+test = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["dental_ai*"]
+
+[tool.setuptools.package-data]
+dental_ai = ["vendor/**/*"]

@@ -1,0 +1,43 @@
+# Secrets: copy .env.example to .env locally, never commit .env
+.env
+.env.*
+!.env.example
+
+# Python caches and builds
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+build/
+
+# Node / frontend builds
+node_modules/
+dist/
+frontend/test-results/
+frontend/playwright-report/
+
+# Model checkpoint and scans (shared separately, see README "Getting started for teammates")
+*.ckpt
+*.pt
+*.pth
+*.stl
+*.STL
+*.ply
+*.obj
+models/*
+!models/.gitkeep
+samples/*
+!samples/.gitkeep
+
+# Run outputs and generated bundles
+ai_engine/runs/
+kaggle/dental_gpu_code.zip
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.bak-*

@@ -1,0 +1,306 @@
+Warning: Cannot import furthest point sample. Using a slower version. Did install the PointNet++ Ops Lib? (See README.md)
+{
+ "metadata": {
+  "original_name": "lower.stl",
+  "format": "stl",
+  "size_bytes": 8539984,
+  "vertices": 86279,
+  "faces": 170798,
+  "extents_mm": [
+   63.25,
+   49.21,
+   18.51
+  ],
+  "bounds_mm": [
+   [
+    -31.983,
+    -24.847,
+    -15.095
+   ],
+   [
+    31.265,
+    24.362,
+    3.419
+   ]
+  ],
+  "surface_area_mm2": 3112.3,
+  "watertight": false,
+  "units_check": "ok",
+  "faces_sha256": "f2f94cce0a0fa961aa4f7eae083e234aa8ee77104bd967e37cf84c2e4a1df2bb",
+  "jaw_guess_from_name": "lower"
+ },
+ "summary": {
+  "model_version": "DilatedToothSegNet poc14 e35 s21104 sha256:b3f4d155b2d0",
+  "seed": 0,
+  "segmentation_mode": "fast",
+  "jaw": "lower",
+  "original_faces": 170798,
+  "faces_sha256": "f2f94cce0a0fa961aa4f7eae083e234aa8ee77104bd967e37cf84c2e4a1df2bb",
+  "simplified_faces": 16000,
+  "base_removal": {
+   "flat_base_ratio": 0.001,
+   "applied": false,
+   "faces_removed": 0,
+   "forced": null
+  },
+  "orientation": {
+   "candidate": "raw-3",
+   "candidate_index": 3,
+   "forced": false,
+   "confidence": 0.9645,
+   "fine_tuning_steps": [
+    [
+     0,
+     -10
+    ]
+   ],
+   "top_candidates": [
+    {
+     "name": "raw-3",
+     "conf": 0.964,
+     "tooth_frac": 0.56
+    },
+    {
+     "name": "pca-20",
+     "conf": 0.963,
+     "tooth_frac": 0.56
+    },
+    {
+     "name": "pca-22",
+     "conf": 0.902,
+     "tooth_frac": 0.53
+    },
+    {
+     "name": "pca-0",
+     "conf": 0.897,
+     "tooth_frac": 0.32
+    },
+    {
+     "name": "raw-23",
+     "conf": 0.896,
+     "tooth_frac": 0.32
+    },
+    {
+     "name": "raw-1",
+     "conf": 0.894,
+     "tooth_frac": 0.55
+    },
+    {
+     "name": "pca-3",
+     "conf": 0.877,
+     "tooth_frac": 0.36
+    },
+    {
+     "name": "raw-21",
+     "conf": 0.872,
+     "tooth_frac": 0.46
+    }
+   ],
+   "matrix": [
+    [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.984807753012208,
+     -0.17364817766693033
+    ],
+    [
+     0.0,
+     -0.17364817766693033,
+     0.984807753012208
+    ]
+   ]
+  },
+  "options": {
+   "remove_base": null,
+   "force_orientation": null,
+   "postprocess": true,
+   "min_faces": 100,
+   "low": 0.0,
+   "smooth": false,
+   "split_incisors": false,
+   "swap": null
+  },
+  "steps_applied": [
+   "connected_component_cleanup",
+   "min_faces<100"
+  ],
+  "teeth_raw_16k": {
+   "37": 944,
+   "36": 1016,
+   "35": 626,
+   "34": 636,
+   "33": 493,
+   "32": 423,
+   "31": 400,
+   "41": 375,
+   "42": 428,
+   "43": 448,
+   "44": 656,
+   "45": 623,
+   "46": 1016,
+   "47": 974
+  },
+  "forward_passes": 61,
+  "seconds": 686.3
+ },
+ "teeth": [
+  {
+   "fdi": 31,
+   "cls": 8,
+   "faces": 4726,
+   "mean_conf": 0.93,
+   "size_mm": [
+    10.3,
+    9.6,
+    7.7
+   ]
+  },
+  {
+   "fdi": 32,
+   "cls": 7,
+   "faces": 4816,
+   "mean_conf": 0.95,
+   "size_mm": [
+    9.4,
+    8.1,
+    7.8
+   ]
+  },
+  {
+   "fdi": 33,
+   "cls": 6,
+   "faces": 6190,
+   "mean_conf": 0.95,
+   "size_mm": [
+    13.6,
+    13.0,
+    12.9
+   ]
+  },
+  {
+   "fdi": 34,
+   "cls": 5,
+   "faces": 7037,
+   "mean_conf": 0.97,
+   "size_mm": [
+    12.7,
+    12.2,
+    10.1
+   ]
+  },
+  {
+   "fdi": 35,
+   "cls": 4,
+   "faces": 6838,
+   "mean_conf": 0.97,
+   "size_mm": [
+    12.6,
+    12.3,
+    10.5
+   ]
+  },
+  {
+   "fdi": 36,
+   "cls": 3,
+   "faces": 12008,
+   "mean_conf": 0.98,
+   "size_mm": [
+    15.2,
+    14.7,
+    10.3
+   ]
+  },
+  {
+   "fdi": 37,
+   "cls": 2,
+   "faces": 10332,
+   "mean_conf": 0.95,
+   "size_mm": [
+    13.7,
+    13.5,
+    11.0
+   ]
+  },
+  {
+   "fdi": 41,
+   "cls": 9,
+   "faces": 4631,
+   "mean_conf": 0.93,
+   "size_mm": [
+    10.3,
+    9.3,
+    7.7
+   ]
+  },
+  {
+   "fdi": 42,
+   "cls": 10,
+   "faces": 5285,
+   "mean_conf": 0.94,
+   "size_mm": [
+    11.6,
+    11.6,
+    10.8
+   ]
+  },
+  {
+   "fdi": 43,
+   "cls": 11,
+   "faces": 5611,
+   "mean_conf": 0.96,
+   "size_mm": [
+    13.2,
+    12.8,
+    12.2
+   ]
+  },
+  {
+   "fdi": 44,
+   "cls": 12,
+   "faces": 7059,
+   "mean_conf": 0.97,
+   "size_mm": [
+    12.8,
+    11.9,
+    10.5
+   ]
+  },
+  {
+   "fdi": 45,
+   "cls": 13,
+   "faces": 6852,
+   "mean_conf": 0.97,
+   "size_mm": [
+    11.7,
+    11.6,
+    9.6
+   ]
+  },
+  {
+   "fdi": 46,
+   "cls": 14,
+   "faces": 11939,
+   "mean_conf": 0.98,
+   "size_mm": [
+    14.3,
+    13.9,
+    9.0
+   ]
+  },
+  {
+   "fdi": 47,
+   "cls": 15,
+   "faces": 10425,
+   "mean_conf": 0.95,
+   "size_mm": [
+    13.5,
+    12.6,
+    10.6
+   ]
+  }
+ ]
+}

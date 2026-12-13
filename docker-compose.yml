@@ -1,0 +1,70 @@
+# Dental CAD POC: six services (docs/ARCHITECTURE.md section 2).
+# GPU worker: docker compose --profile gpu up
+name: dental-cad-poc
+services:
+  postgres:
+    image: postgres:16
+    env_file: .env
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"], interval: 5s, retries: 20}
+    ports: ["5432:5432"]
+  redis:
+    image: redis:7
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 20}
+  minio:
+    # minio/minio is no longer pullable; built from official source (docker/minio/Dockerfile).
+    image: dental-cad-poc/minio:local
+    build: {context: ./docker/minio}
+    command: server /data --console-address ":9001"
+    env_file: .env
+    volumes: [miniodata:/data]
+    ports: ["9000:9000", "9001:9001"]
+    healthcheck: {test: ["CMD", "mc", "ready", "local"], interval: 5s, retries: 20}
+  minio-init:
+    image: dental-cad-poc/minio:local  # same local image; it includes mc
+    pull_policy: never
+    env_file: .env
+    depends_on: {minio: {condition: service_healthy}}
+    entrypoint: >
+      /bin/sh -c "mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} &&
+                  mc mb --ignore-existing local/$${S3_BUCKET} && mc anonymous set none local/$${S3_BUCKET}"
+  api:
+    build: {context: ., dockerfile: backend/Dockerfile.api}
+    env_file: .env
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      minio-init: {condition: service_completed_successfully}
+    ports: ["8000:8000"]
+  worker:
+    build: {context: ., dockerfile: backend/Dockerfile.worker}
+    env_file: .env
+    # CPU worker: geometry analysis only. Segmentation waits for a GPU worker (decided 2026-12-09).
+    command: celery -A app.worker.celery_app worker -Q cpu -c 2 --loglevel=INFO
+    volumes: ["./models:/models:ro"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  worker-gpu:
+    profiles: ["gpu"]
+    extends: {service: worker}
+    command: celery -A app.worker.celery_app worker -Q gpu -c 1 --loglevel=INFO
+    deploy: {resources: {reservations: {devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]}}}
+  # Opt-in for a PC without an NVIDIA GPU: segmentation on the CPU.
+  # docker compose --profile cpu-seg up -d
+  # SEGMENTATION_MODE defaults to fast here (same labels, ~3.8x faster per pass; docs/DECISIONS.md 2026-12-10).
+  # To go back: put SEGMENTATION_MODE=reference in .env, then docker compose --profile cpu-seg up -d worker-cpu-seg
+  worker-cpu-seg:
+    profiles: ["cpu-seg"]
+    extends: {service: worker}
+    # reuse the worker image instead of building a second 11 GB copy
+    build: !reset null
+    image: dental-cad-poc-worker
+    pull_policy: never
+    command: celery -A app.worker.celery_app worker -Q gpu -c 1 --loglevel=INFO
+    environment: {TORCH_DEVICE: cpu, SEGMENTATION_TIMEOUT_S: "10800", SEGMENTATION_MODE: "${SEGMENTATION_MODE:-fast}"}
+  frontend:
+    build: {context: ./frontend}
+    ports: ["5173:80"]
+    depends_on: [api]
+volumes: {pgdata: {}, miniodata: {}}

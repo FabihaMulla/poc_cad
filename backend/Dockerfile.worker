@@ -1,0 +1,13 @@
+# Worker image: backend package + AI engine + torch. The checkpoint is mounted at /models (read-only).
+FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libegl1 libgomp1
+WORKDIR /srv
+# Heavy dependencies first, in their own layer, so a code change does not re-download PyTorch.
+# Keep these versions in step with ai_engine/pyproject.toml and backend/pyproject.toml.
+RUN pip install --no-cache-dir "torch==2.15.0" "numpy==2.5.5" "scipy==1.18.1" "trimesh==5.2.3" "pyfqmr==0.5.0" \
+    "lightning==2.6.6" "torchmetrics" "open3d==0.20.0" "embreex" "rtree"
+COPY ai_engine /srv/ai_engine
+COPY backend /srv/backend
+RUN pip install --no-cache-dir "/srv/backend[api,worker]" "/srv/ai_engine[analysis]"
+WORKDIR /srv/backend
+CMD ["celery", "-A", "app.worker.celery_app", "worker", "-Q", "cpu", "-c", "2"]
