@@ -7,7 +7,7 @@ Research prototype around the trained DilatedToothSegNet (epoch 35). Not a medic
 
 ## Getting started for teammates
 
-1. Clone the repo: `git clone https://github.com/<owner>/<repo>.git` and `cd` into it.
+1. Clone the repo: `git clone https://github.com/YahyaShahzad/dental-cad-poc.git` and `cd dental-cad-poc`.
 2. Get the files that are not in Git from the team's shared Drive folder:
    - `epoch=35-step=21104.ckpt` (about 47 MB) → put it in `models/`. SHA-256 must be `b3f4d155b2d018a230345bf72dda191eca99ff1a70f414ecb65ec5f7c5e576de` (the app refuses any other checkpoint; never use epoch 39).
    - Sample scans `1/` to `4/` (`upper.stl`, `lower.stl`) and `Prepared tooth/` → put them in `samples/` (for uploading in the app).
