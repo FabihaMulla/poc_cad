@@ -2,6 +2,7 @@
 
 ai_engine stays pure: it gets arrays / file paths and returns arrays / dicts (ARCHITECTURE §3).
 """
+import hashlib
 import logging
 import os
 import tempfile
@@ -18,7 +19,7 @@ from ..config import get_settings
 from ..db.session import session_factory
 from ..domain.models import Case, Job, Scan, ToothRegion
 from ..gateways.storage import get_storage, scan_metadata_key, seg_key, tooth_key
-from ..services import audit_service, case_service, job_queue, notification_service
+from ..services import analysis_service, audit_service, case_service, dimensions_service, job_queue, notification_service
 
 log = logging.getLogger(__name__)
 EXPECTED_PASSES = 61  # 48 orientation candidates + 12 fine-tuning steps + 1 final pass
@@ -190,7 +191,10 @@ def segment(job_id: str) -> None:
         db.commit()
         jaw, scan_format = scan.jaw, scan.format
         with tempfile.TemporaryDirectory() as tmp:
-            loaded = load_scan(_download_scan(scan, tmp))
+            scan_path = _download_scan(scan, tmp)
+            loaded = load_scan(scan_path)
+            with open(scan_path, "rb") as source_scan:
+                scan_sha256 = hashlib.file_digest(source_scan, "sha256").hexdigest()
             res = _run_remote(job_id, loaded, jaw) if get_settings().segmentation_backend == "remote" else None
             if res is None:
                 write_progress(job_id, "loading_model", 0.0)
@@ -208,13 +212,18 @@ def segment(job_id: str) -> None:
             job.model_version = res.model_version
             db.commit()
             write_progress(job_id, "saving", 0.99)
-            for name, data in _labels_files(res).items():
+            artifacts = _labels_files(res)
+            for name, data in artifacts.items():
                 st.put(seg_key(job.job_id, name), data)
             # mesh with exactly the face order of labels.u8 (the viewer colours faces by index)
             import trimesh
             mesh_bytes = trimesh.Trimesh(loaded.V, loaded.F, process=False).export(file_type="stl")
             st.put(seg_key(job.job_id, "mesh.stl"), mesh_bytes, "model/stl")
             summary = segmentation_summary(res, res.device)
+            summary["source_integrity"] = {
+                "scan_id": str(scan.scan_id), "segmentation_run_id": str(job.job_id), "scan_sha256": scan_sha256,
+                "artifact_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in artifacts.items()},
+            }
             st.put_json(seg_key(job.job_id, "summary.json"), summary)
             for t in res.teeth:
                 path = os.path.join(tmp, f"{t['fdi']}.stl")
@@ -240,6 +249,16 @@ def segment(job_id: str) -> None:
                                         f"Case #{case.case_number}: {jaw} scan segmented{target}.")
         db.commit()
     write_progress(job_id, "done", 1.0)
+    # Segment completion is durable even if automatic analysis cannot be dispatched.
+    try:
+        with session() as db:
+            finished = _job(db, job_id)
+            case = case_service.lock_case(db, finished.case_id)
+            followup = dimensions_service.after_segmentation(db, case, finished)
+            db.commit()
+            analysis_service.enqueue(followup)
+    except Exception:
+        log.exception("Could not schedule dimensions after segmentation %s", job_id)
 
 
 def run_job(fn, job_id: str):

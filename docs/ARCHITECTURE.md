@@ -148,3 +148,8 @@ Coordinate convention: every 3D value exchanged is in the **original scan's coor
 ## 10. Security and privacy (POC level)
 
 Scans are health data even in a research setting [A]: keep MinIO private (no public bucket), presigned URLs expire, labs are isolated by `lab_id`, audit trail is append-only (no update/delete endpoints; DB role for the API has no DELETE on `audit_entry`). Use only de-identified or public (Teeth3DS) scans in the POC.
+
+
+## As built (2026-12-15)
+
+Where this document differs from the code, `docs/AS_BUILT.md` describes what was built: local Compose stack with CPU segmentation worker, optional isolated Ollama, loopback ingress proxy (§1), report guardrails (§5). Diagram sources: `docs/diagrams/`.

@@ -461,6 +461,8 @@ export const mockApi: Api = {
     }
   },
 
+  async getDimensions() { return null },
+  async getDimensionsResult() { throw new ApiError(404, 'not_found', 'Anatomical dimensions require a labelled backend scan.') },
   async runAnalysis(caseId) {
     const c = findCase(caseId)
     analysisCache.forEach((_, k) => k.startsWith(c.case_id + ':') && analysisCache.delete(k))

@@ -16,7 +16,7 @@ from . import audit_service, job_queue, quota_service
 FORMATS = ("stl", "ply", "obj")
 FIRST_CASE_NUMBER = 1001
 TOOTH_CONFIDENCE_MIN = 0.80  # ANALYSIS_METHODS.md §1 [A], to tune on validation scans
-ANALYSIS_TYPES = ("gumline", "margin", "contacts", "insertion", "undercut", "report")
+ANALYSIS_TYPES = ("gumline", "margin", "contacts", "insertion", "undercut", "dimensions", "report")
 
 
 class CaseError(Exception):
@@ -138,6 +138,10 @@ def create(db: Session, user: User, files: list[IncomingFile], target_fdi: int, 
 
 # ---------- target confirmation ----------
 
+def lock_case(db: Session, case_id) -> Case:
+    return db.get(Case, case_id, with_for_update=True, populate_existing=True)
+
+
 def set_target(db: Session, user: User, case: Case, target_fdi: int) -> bool:
     if not valid_fdi(target_fdi):
         raise CaseError("Choose a valid FDI tooth number.", "target_fdi")
@@ -208,6 +212,8 @@ def job_summary(j: Job) -> dict:
            "scan_id": _scan_of(j), "progress": None}
     if j.status in ("queued", "running") and j.type == "segmentation":
         out["progress"] = get_storage().get_json_or_none(f"jobs/{j.job_id}/progress.json")
+    if j.type == "dimensions":
+        out["scan_id"] = job_queue.params(j).get("dimension_inputs", {}).get("scan_id")
     return out
 
 
@@ -229,6 +235,8 @@ def summary(case: Case) -> dict:
 
 
 def detail(db: Session, case: Case) -> dict:
+    from . import dimensions_service
+
     storage = get_storage()
     out = summary(case)
     latest = latest_by_key(list(case.jobs))
@@ -239,13 +247,14 @@ def detail(db: Session, case: Case) -> dict:
                       "original_name": s.original_name, "metadata": meta,
                       "download_url": storage.signed_url(s.file_key)})
     jobs = {}
+    dimension_job = dimensions_service.current(case, list(case.jobs))
     for (t, scan_id), j in latest.items():
         if t == "segmentation":
             jobs.setdefault("segmentation_by_scan", {})[scan_id] = job_summary(j)
             prev = jobs.get("segmentation")
             if prev is None or str(j.job_id) > prev["job_id"]:
                 jobs["segmentation"] = job_summary(j)
-        else:
+        elif t != dimensions_service.MODULE or j == dimension_job:
             jobs[t] = job_summary(j)
     teeth = []
     for (t, scan_id), j in latest.items():

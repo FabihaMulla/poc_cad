@@ -141,12 +141,12 @@ def test_analysis_chain_report_margin_edit_and_export(client, monkeypatch):
     SENT.clear()
     r = client.post(f"/api/v1/cases/{case['case_id']}/target", json={"target_fdi": target})
     assert r.status_code == 200 and [j["type"] for j in r.json()["jobs"]] == list(
-        ("gumline", "margin", "contacts", "insertion", "undercut", "report"))
+        ("gumline", "margin", "contacts", "insertion", "undercut", "dimensions", "report"))
     (task, ids), = SENT
     assert task == "analysis.run_chain"
     analysis_worker.run_chain(ids)
     a = client.get(f"/api/v1/cases/{case['case_id']}/analysis").json()
-    for m in ("gumline", "contacts", "insertion", "undercut", "report"):
+    for m in ("gumline", "contacts", "insertion", "undercut", "dimensions", "report"):
         assert a[m]["job"]["status"] == "succeeded", (m, a[m]["job"])
         assert a[m]["result"]["status"] in ("measured", "estimated", "low_confidence", "unavailable")
     assert a["margin"]["job"]["status"] in ("succeeded", "failed")

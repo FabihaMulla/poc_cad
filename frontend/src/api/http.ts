@@ -15,8 +15,8 @@ export function normaliseAnalysis(raw: Record<string, { job: JobSummary; result:
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '/api/v1'
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const init: RequestInit = { method, credentials: 'include', headers: {} }
+async function call<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const init: RequestInit = { method, credentials: 'include', headers: {}, signal }
   if (body !== undefined) {
     init.body = JSON.stringify(body)
     ;(init.headers as Record<string, string>)['Content-Type'] = 'application/json'
@@ -74,7 +74,8 @@ export const httpApi: Api = {
       xhr.send(fd)
     }),
   // As built: → {changed, jobs, case}
-  confirmTarget: (id, target_fdi) => call<{ case: Case }>('POST', `/cases/${id}/target`, { target_fdi, confirmed: true, run_analysis: true }).then(r => r.case),
+  confirmTarget: (id, target_fdi, options) =>
+    call<{ case: Case }>('POST', `/cases/${id}/target`, { target_fdi, confirmed: true, run_analysis: true, options }).then(r => r.case),
 
   getJob: id => call('GET', `/jobs/${id}`),
   retryJob: id => call('POST', `/jobs/${id}/retry`),
@@ -83,11 +84,18 @@ export const httpApi: Api = {
 
   getSegmentation: (caseId, scanId) => call('GET', `/cases/${caseId}/segmentation` + q({ scan_id: scanId })),
 
-  runAnalysis: (caseId, modules, options) => call<{ jobs: any[] }>('POST', `/cases/${caseId}/analysis`, { modules, options }).then(r => r.jobs),
+  runAnalysis: (caseId, modules, options) => call<{ jobs: JobSummary[] }>('POST', `/cases/${caseId}/analysis`, { modules, options }).then(r => r.jobs),
   getAnalysis: caseId => call<Record<string, { job: JobSummary; result: any } | null>>('GET', `/cases/${caseId}/analysis`).then(normaliseAnalysis),
+  getDimensions: (caseId, signal) => call('GET', `/cases/${caseId}/analysis/dimensions`, undefined, signal),
+  getDimensionsResult: (jobId, signal) => call('GET', `/jobs/${jobId}/result`, undefined, signal),
   // API note: the spec gives report.json_url inside the analysis bundle; this helper follows that link.
   getReport: async caseId => {
-    const a: any = normaliseAnalysis(await call('GET', `/cases/${caseId}/analysis`))
+    const a = normaliseAnalysis(await call('GET', `/cases/${caseId}/analysis`))
+    const job = a.jobs?.report
+    if (job?.status === 'queued' || job?.status === 'running')
+      throw new ApiError(409, 'report_pending', job.status === 'queued' ? 'Report generation queued…' : 'Generating report…')
+    if (job?.status === 'failed' || job?.status === 'cancelled')
+      throw new ApiError(409, 'report_failed', job.error ?? 'Report generation did not finish.')
     const url = a?.report?.values?.json_url
     if (!url) throw new ApiError(404, 'not_found', 'No report has been generated for this case yet.')
     return parse(await fetch(url, { credentials: 'include' }))

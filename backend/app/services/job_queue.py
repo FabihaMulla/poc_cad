@@ -16,6 +16,7 @@ TASK_FOR_TYPE = {
     "segmentation": "pipeline.inspect_scan",  # cpu: parse mesh + metadata.json, then chains pipeline.segment (gpu)
     "gumline": "analysis.run_chain", "margin": "analysis.run_chain", "contacts": "analysis.run_chain",
     "insertion": "analysis.run_chain", "undercut": "analysis.run_chain", "report": "analysis.run_chain",
+    "dimensions": "analysis.run_chain",
     "export": "export.run",
 }
 

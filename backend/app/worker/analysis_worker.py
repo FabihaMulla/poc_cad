@@ -12,7 +12,8 @@ from sqlalchemy import func, select
 
 from ..domain.models import Case, Design, Job, User
 from ..gateways.storage import get_storage, job_result_key, seg_key
-from ..services import audit_service, case_service, job_queue, notification_service
+from ..services import audit_service, case_service, dimensions_service, job_queue, notification_service
+from . import dimensions_worker
 from .pipeline_worker import session
 
 log = logging.getLogger(__name__)
@@ -212,7 +213,9 @@ def run_chain(job_ids: list[str]) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ctx = None
             setup_error = None
-            if seg is None:
+            if not any(j.type in MODULES for j in jobs):
+                pass
+            elif seg is None:
                 setup_error = "segmentation of the target tooth's jaw has not finished"
             else:
                 try:
@@ -228,6 +231,16 @@ def run_chain(job_ids: list[str]) -> None:
                     setup_error = f"could not load the segmented scan ({type(e).__name__}: {e})"
             for job in jobs:
                 if job.status != "queued":
+                    continue
+                if job.type == dimensions_service.MODULE:
+                    try:
+                        dimensions_worker.run(db, job)
+                    except Exception:
+                        log.exception("Could not complete dimensions job %s", job.job_id)
+                        db.rollback()
+                        job_queue.set_status(db, job, "failed", "The dimensions result could not be processed or saved.")
+                        case_service.refresh_status(db, case)
+                        db.commit()
                     continue
                 job_queue.set_status(db, job, "running")
                 case_service.refresh_status(db, case)
